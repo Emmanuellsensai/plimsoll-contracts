@@ -1565,3 +1565,19 @@ fn reporter_count_ignores_an_index_entry_with_no_registration() {
 
     assert_eq!(client.reporter_count(), 0);
 }
+
+#[test]
+fn reporter_contact_clears_on_request_and_revocation() {
+    let (env, _admin, client) = setup();
+    let who = Address::generate(&env);
+    let link = String::from_str(&env, "https://example.org/contact");
+    assert!(client.try_set_contact(&who, &link).is_err());
+    client.set_reporter(&who, &Role::Auditor, &String::from_str(&env, "a"));
+    client.set_contact(&who, &link);
+    assert_eq!(client.contact(&who), Some(link.clone()));
+    client.set_contact(&who, &String::from_str(&env, ""));
+    assert_eq!(client.contact(&who), None);
+    client.set_contact(&who, &link);
+    client.revoke(&who);
+    assert_eq!(client.contact(&who), None);
+}

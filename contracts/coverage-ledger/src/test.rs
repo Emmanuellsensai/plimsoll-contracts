@@ -5230,3 +5230,17 @@ fn setting_the_minimum_requires_admin_auth() {
     assert!(f.ledger.try_set_min_doc_uri_len(&5).is_err());
     assert_eq!(f.ledger.min_doc_uri_len(), 10);
 }
+
+#[test]
+fn report_page_returns_only_real_continuations() {
+    let f = listed();
+    one_report_per_tier(&f);
+    let (first, cursor) = f.ledger.report_page(&None, &2);
+    assert_eq!(first.len(), 2);
+    assert_eq!(cursor, Some(2));
+    let (last, end) = f.ledger.report_page(&cursor, &2);
+    assert_eq!(last.len(), 1);
+    assert_eq!(end, None);
+    assert!(!first.contains(&last.get(0).unwrap()));
+    assert_eq!(f.ledger.report_page(&None, &0).1, None);
+}

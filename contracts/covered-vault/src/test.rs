@@ -842,3 +842,11 @@ fn accept_admin_without_proposal_fails() {
     let res = f.vault.try_accept_admin();
     assert_eq!(res, Err(Ok(VaultError::NoPendingAdmin.into())));
 }
+
+#[test]
+fn health_discounts_issuer_and_caps_surplus() {
+    let f = setup();
+    assert_eq!(f.vault.health_score(), None);
+    report(&f, 100 * UNIT, 125 * UNIT);
+    assert_eq!(f.vault.health_score(), Some(8_000));
+}
