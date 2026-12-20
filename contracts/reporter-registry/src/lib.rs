@@ -2,6 +2,8 @@
 //! supply snapshots to the coverage ledger, and in which role.
 #![no_std]
 
+mod pointer;
+
 use plimsoll_types::{
     PendingUpgrade, RegistryRole, ReporterInfo, Role, INSTANCE_EXTEND_TO, INSTANCE_THRESHOLD,
 
@@ -581,6 +583,12 @@ impl ReporterRegistry {
         if uri.len() > MAX_WEBSITE_URI_LEN {
             panic_with_error!(&env, RegistryError::InvalidMetadata);
         }
+        let mut bytes = [0u8; MAX_WEBSITE_URI_LEN as usize];
+        let value = &mut bytes[..uri.len() as usize];
+        uri.copy_into_slice(value);
+        if !pointer::valid(value) {
+            panic_with_error!(&env, RegistryError::InvalidMetadata);
+        }
         bump_instance(&env);
         let key = (soroban_sdk::symbol_short!("contact"), reporter);
         let storage = env.storage().persistent();
@@ -594,8 +602,12 @@ impl ReporterRegistry {
 
     /// The caller must treat the returned URI as untrusted.
     pub fn contact(env: Env, reporter: Address) -> Option<String> {
+        Self::get_reporter(env.clone(), reporter.clone())?;
         let key = (soroban_sdk::symbol_short!("contact"), reporter);
-        env.storage().persistent().get(&key)
+        let storage = env.storage().persistent();
+        let uri = storage.get(&key)?;
+        storage.extend_ttl(&key, PERSISTENT_THRESHOLD, PERSISTENT_EXTEND_TO);
+        Some(uri)
     }
 
     /// Initialises the registry with `admin` as the sole administrator.
