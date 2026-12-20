@@ -849,4 +849,6 @@ fn health_discounts_issuer_and_caps_surplus() {
     assert_eq!(f.vault.health_score(), None);
     report(&f, 100 * UNIT, 125 * UNIT);
     assert_eq!(f.vault.health_score(), Some(8_000));
+    f.env.ledger().with_mut(|ledger| ledger.timestamp += DAY + 1);
+    assert_eq!(f.vault.health_score(), None);
 }

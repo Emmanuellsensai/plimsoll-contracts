@@ -3,6 +3,8 @@
 //! withdrawals require a secondary approver, regardless of coverage status.
 #![no_std]
 
+mod health;
+
 use plimsoll_types::{
     coverage_bps, CoverageLedgerClient, Tier, INSTANCE_EXTEND_TO, INSTANCE_THRESHOLD,
     CoverageLedgerClient, Tier, WithdrawalRequest, INSTANCE_EXTEND_TO, INSTANCE_THRESHOLD,
@@ -296,11 +298,7 @@ impl CoveredVault {
         let cfg = config(&env);
         let coverage = CoverageLedgerClient::new(&env, &cfg.ledger)
             .coverage(&cfg.asset, &cfg.min_tier)?;
-        let oldest = coverage.report_as_of.min(coverage.supply_timestamp);
-        let now = env.ledger().timestamp();
-        if coverage.report_as_of > now || coverage.supply_timestamp > now
-            || now.saturating_sub(oldest) > cfg.max_age
-        {
+        if coverage.supply <= 0 || coverage.reserves < 0 {
             return None;
         }
         let quality = match coverage.tier {
@@ -308,7 +306,14 @@ impl CoveredVault {
             Tier::IssuerSigned => 80,
             Tier::Transcribed => 60,
         };
-        Some(coverage.bps.min(10_000) * quality / 100)
+        health::score(
+            env.ledger().timestamp(),
+            cfg.max_age,
+            coverage.supply_timestamp,
+            coverage.report_as_of,
+            coverage.bps,
+            quality,
+        )
     }
 
     /// Initialises the vault.
