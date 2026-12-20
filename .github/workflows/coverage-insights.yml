@@ -1,0 +1,43 @@
+name: Coverage insights verification
+on:
+  push:
+    branches: [ci/coverage-insights]
+permissions:
+  contents: read
+jobs:
+  focused:
+    name: Shared types and feature logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SOURCE: 0345687dae1b5cca82a09ef032f07250965a9d90
+      BASE: b1c2c8d95d3234d7e4fd34bc8a1ebaf0efc6787e
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify revision and patch
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          git merge-base --is-ancestor "$BASE" "$SOURCE"
+          git diff --check "$BASE" "$SOURCE"
+          git diff --name-only --diff-filter=ACMR "$BASE" "$SOURCE" > "$RUNNER_TEMP/changes"
+          python3 .github/scripts/malware_scan.py . --files-from "$RUNNER_TEMP/changes"
+          echo "Testing PR #360 at $SOURCE against $BASE" >> "$GITHUB_STEP_SUMMARY"
+          echo "Scope: shared crate and standalone Rust logic. Full contract integration requires the upstream workspace build." >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/setup-rust
+      - name: Check formatting and run standalone feature tests
+        run: |
+          set -euo pipefail
+          cargo fmt -p plimsoll-types -- --check
+          for src in contracts/covered-vault/src/health.rs contracts/coverage-ledger/src/pagination.rs contracts/reporter-registry/src/pointer.rs; do
+            rustfmt --edition 2021 --check "$src"
+            rustc --edition 2021 --test -D warnings "$src" -o "$RUNNER_TEMP/feature-test"
+            "$RUNNER_TEMP/feature-test"
+          done
+      - name: Run shared crate tests
+        run: cargo test --locked -p plimsoll-types
