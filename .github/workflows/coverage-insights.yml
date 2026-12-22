@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      SOURCE: 0345687dae1b5cca82a09ef032f07250965a9d90
+      SOURCE: 274a8e2f6fc34579fa0e47aea7fdb1c2c463bc25
       BASE: b1c2c8d95d3234d7e4fd34bc8a1ebaf0efc6787e
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
@@ -36,7 +36,8 @@ jobs:
           cargo fmt -p plimsoll-types -- --check
           for src in contracts/covered-vault/src/health.rs contracts/coverage-ledger/src/pagination.rs contracts/reporter-registry/src/pointer.rs; do
             rustfmt --edition 2021 --check "$src"
-            rustc --edition 2021 --test -D warnings "$src" -o "$RUNNER_TEMP/feature-test"
+            printf '#![no_std]\n#[path="%s/%s"] mod feature;\n' "$PWD" "$src" > "$RUNNER_TEMP/feature.rs"
+            rustc --edition 2021 --test -D warnings "$RUNNER_TEMP/feature.rs" -o "$RUNNER_TEMP/feature-test"
             "$RUNNER_TEMP/feature-test"
           done
       - name: Run shared crate tests
