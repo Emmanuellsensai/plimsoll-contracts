@@ -33,6 +33,9 @@ pub fn scan<T>(
 
 #[cfg(test)]
 mod tests {
+    extern crate std;
+
+    use self::std::vec::Vec;
     use super::scan;
     #[test]
     fn paginates_without_restarting_or_repeating_pairs() {
