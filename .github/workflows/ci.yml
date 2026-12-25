@@ -50,20 +50,7 @@ jobs:
           #   RUSTSEC-2026-0543  chrono          (unmaintained)
           #   RUSTSEC-2024-0436  paste           (unmaintained)
           #   RUSTSEC-2026-0574..0582  heapless  (unsound, soroban-sdk stack)
-          ignore: |
-            RUSTSEC-2026-0387
-            RUSTSEC-2026-0620
-            RUSTSEC-2026-0543
-            RUSTSEC-2024-0436
-            RUSTSEC-2026-0574
-            RUSTSEC-2026-0575
-            RUSTSEC-2026-0576
-            RUSTSEC-2026-0577
-            RUSTSEC-2026-0578
-            RUSTSEC-2026-0579
-            RUSTSEC-2026-0580
-            RUSTSEC-2026-0581
-            RUSTSEC-2026-0582
+          ignore: RUSTSEC-2026-0387,RUSTSEC-2026-0620,RUSTSEC-2026-0543,RUSTSEC-2024-0436,RUSTSEC-2026-0574,RUSTSEC-2026-0575,RUSTSEC-2026-0576,RUSTSEC-2026-0577,RUSTSEC-2026-0578,RUSTSEC-2026-0579,RUSTSEC-2026-0580,RUSTSEC-2026-0581,RUSTSEC-2026-0582
       - name: Test
         run: cargo test
       # Every #[contracterror] variant needs a test that asserts it, so a dead
