@@ -120,11 +120,6 @@ jobs:
           path: target/coverage/lcov.info
           if-no-files-found: error
 
-  tarpaulin:
-    name: tarpaulin-coverage
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
   spec-sync:
     name: spec-sync
     runs-on: ubuntu-latest
