@@ -620,7 +620,7 @@ impl CoveredVault {
         VaultAdminProposed { new_admin }.publish(&env);
     }
 
-    /// Accept a pending admin proposal, transferring admin control.
+    /// Accept a pending admin proposal, transferring the admin role.
     pub fn accept_admin(env: Env) {
         let new_admin: Address = env
             .storage()
