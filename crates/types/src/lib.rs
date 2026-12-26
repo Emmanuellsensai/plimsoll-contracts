@@ -2,7 +2,7 @@
 //! cross-contract calls between them.
 #![no_std]
 
-use soroban_sdk::{contractclient, contracttype, Address, Bytes, BytesN, Env, String, Symbol, Vec};
+use soroban_sdk::{contractclient, contracttype, Address, Bytes, BytesN, Env, String, Symbol};
 
 pub mod attestation;
 mod ledger_client;
@@ -48,18 +48,6 @@ pub const MAX_PLAUSIBLE_BPS: u32 = 1_000_000;
 /// it. The registry stores the setting; the coverage ledger applies it when a
 /// reporter posts a figure for an asset for the first time.
 pub const DEFAULT_MAX_REPORTERS_PER_ASSET: u32 = 20;
-
-/// Ordered, integer-encoded coverage grade. Kept distinct from the detailed
-/// status so both encodings are available without duplicate type names.
-#[contracttype]
-#[derive(Clone, Copy, Debug, Eq, PartialEq, PartialOrd, Ord)]
-#[repr(u32)]
-pub enum CoverageGrade {
-    Uncovered = 0,
-    Stale = 1,
-    Covered = 2,
-}
-
 /// What a registered address is allowed to say.
 #[contracttype]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -195,6 +183,11 @@ pub struct SupplySnapshot {
     pub poster: Address,
 }
 
+/// Version of the reporting protocol, stamped on every stored reserve report.
+/// Raise it when the rules a report is accepted under, or the meaning of its
+/// fields, change. `0` is reserved for reports stored before the field existed.
+pub const PROTOCOL_VERSION: u32 = 1;
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ReserveReport {
@@ -205,6 +198,9 @@ pub struct ReserveReport {
     pub reporter: Address,
     pub doc_hash: BytesN<32>,
     pub doc_uri: String,
+    /// [`PROTOCOL_VERSION`] when the report was stored. `0` marks a report
+    /// stored before the field existed.
+    pub protocol_version: u32,
 }
 
 #[contracttype]
@@ -350,7 +346,6 @@ pub trait CoverageLedgerInterface {
     fn get_supply(env: Env, sac: Address) -> Option<SupplySnapshot>;
     fn coverage(env: Env, sac: Address, min_tier: Tier) -> Option<Coverage>;
     fn is_covered(env: Env, sac: Address, min_bps: u32, max_age: u64, min_tier: Tier) -> bool;
-    fn get_coverage_history(env: Env, sac: Address, limit: u32) -> Vec<CoverageSnapshot>;
     fn is_covered_at(
         env: Env,
         sac: Address,
@@ -463,25 +458,6 @@ mod test {
     #[test]
     fn bps_negative_reserves_is_zero() {
         assert_eq!(coverage_bps(-5, 100), 0);
-    }
-
-    #[test]
-    fn coverage_encodings_stay_distinct() {
-        use soroban_sdk::{IntoVal, TryFromVal, Val};
-
-        let env = Env::default();
-        for (grade, number) in [
-            (CoverageGrade::Uncovered, 0u32),
-            (CoverageGrade::Stale, 1),
-            (CoverageGrade::Covered, 2),
-        ] {
-            let raw: Val = grade.into_val(&env);
-            assert_eq!(u32::try_from_val(&env, &raw).unwrap(), number);
-        }
-
-        let status = CoverageStatus::Covered(CoveredInfo { bps: 10_000 });
-        let raw: Val = status.clone().into_val(&env);
-        assert_eq!(CoverageStatus::try_from_val(&env, &raw).unwrap(), status);
     }
 
     #[test]
